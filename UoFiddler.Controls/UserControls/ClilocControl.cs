@@ -517,56 +517,67 @@ namespace UoFiddler.Controls.UserControls
             }
 
             var searchMethod = SearchHelper.GetSearchMethod(RegexToolStripButton.Checked);
-
-            bool hasErrors = false;
             int startRow = dataGridView1.Rows.GetFirstRow(DataGridViewElementStates.Selected) + 1;
 
-            // First search: forward from current position to end
-            for (int i = startRow; i < dataGridView1.Rows.Count; ++i)
+            if (TrySelectMatchingRow(FindEntry.Text, searchMethod, startRow, true, out bool hasErrors))
             {
-                var searchResult = searchMethod(FindEntry.Text, dataGridView1.Rows[i].Cells[1].Value.ToString());
-                if (searchResult.HasErrors)
-                {
-                    hasErrors = true;
-                    break;
-                }
-
-                if (!searchResult.EntryFound)
-                {
-                    continue;
-                }
-
-                dataGridView1.Rows[i].Selected = true;
-                dataGridView1.FirstDisplayedScrollingRowIndex = i;
                 return;
             }
 
-            // If not found and no errors, cycle to beginning and search from start
-            if (!hasErrors)
+            MessageBox.Show(hasErrors ? "Invalid regular expression." : "Entry not found after searching all entries twice.", "Find Entry",
+                MessageBoxButtons.OK, MessageBoxIcon.Error,
+                MessageBoxDefaultButton.Button1);
+        }
+
+        private bool TrySelectMatchingRow(string pattern, Func<string, string, SearchResult> searchMethod, int startRow,
+            bool searchForward, out bool hasErrors)
+        {
+            hasErrors = false;
+
+            int rowCount = dataGridView1.Rows.Count;
+            if (rowCount == 0)
             {
-                for (int i = 0; i < startRow; ++i)
+                return false;
+            }
+
+            if (startRow < 0 || startRow >= rowCount)
+            {
+                startRow = searchForward ? 0 : rowCount - 1;
+            }
+
+            int currentRow = startRow;
+            int maxAttempts = rowCount * 2;
+
+            for (int attempt = 0; attempt < maxAttempts; ++attempt)
+            {
+                string candidate = dataGridView1.Rows[currentRow].Cells[1].Value?.ToString() ?? string.Empty;
+                var searchResult = searchMethod(pattern, candidate);
+                if (searchResult.HasErrors)
                 {
-                    var searchResult = searchMethod(FindEntry.Text, dataGridView1.Rows[i].Cells[1].Value.ToString());
-                    if (searchResult.HasErrors)
-                    {
-                        hasErrors = true;
-                        break;
-                    }
+                    hasErrors = true;
+                    return false;
+                }
 
-                    if (!searchResult.EntryFound)
-                    {
-                        continue;
-                    }
+                if (searchResult.EntryFound)
+                {
+                    dataGridView1.ClearSelection();
+                    dataGridView1.Rows[currentRow].Selected = true;
+                    dataGridView1.FirstDisplayedScrollingRowIndex = currentRow;
+                    return true;
+                }
 
-                    dataGridView1.Rows[i].Selected = true;
-                    dataGridView1.FirstDisplayedScrollingRowIndex = i;
-                    return;
+                currentRow += searchForward ? 1 : -1;
+                if (currentRow >= rowCount)
+                {
+                    currentRow = 0;
+                }
+                else if (currentRow < 0)
+                {
+                    currentRow = rowCount - 1;
                 }
             }
 
-            MessageBox.Show(hasErrors ? "Invalid regular expression." : "Entry not found.", "Find Entry",
-                MessageBoxButtons.OK, MessageBoxIcon.Error,
-                MessageBoxDefaultButton.Button1);
+            return false;
         }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -597,63 +608,14 @@ namespace UoFiddler.Controls.UserControls
             }
 
             var searchMethod = SearchHelper.GetSearchMethod(RegexToolStripButton.Checked);
-
-            bool hasErrors = false;
-
             int startRow = dataGridView1.Rows.GetFirstRow(DataGridViewElementStates.Selected) - 1;
-            if (startRow < 0)
+
+            if (TrySelectMatchingRow(FindEntry.Text, searchMethod, startRow, false, out bool hasErrors))
             {
-                startRow = dataGridView1.Rows.Count - 1;
-            }
-
-            int endRow = startRow;
-
-            // First search: backward from current position to beginning
-            for (int i = startRow; i >= 0; --i)
-            {
-                var searchResult = searchMethod(FindEntry.Text, dataGridView1.Rows[i].Cells[1].Value.ToString());
-                if (searchResult.HasErrors)
-                {
-                    hasErrors = true;
-                    break;
-                }
-
-                if (!searchResult.EntryFound)
-                {
-                    continue;
-                }
-
-                dataGridView1.ClearSelection();
-                dataGridView1.Rows[i].Selected = true;
-                dataGridView1.FirstDisplayedScrollingRowIndex = i;
                 return;
             }
 
-            // If not found and no errors, cycle to end and search backward from there
-            if (!hasErrors)
-            {
-                for (int i = dataGridView1.Rows.Count - 1; i > endRow; --i)
-                {
-                    var searchResult = searchMethod(FindEntry.Text, dataGridView1.Rows[i].Cells[1].Value.ToString());
-                    if (searchResult.HasErrors)
-                    {
-                        hasErrors = true;
-                        break;
-                    }
-
-                    if (!searchResult.EntryFound)
-                    {
-                        continue;
-                    }
-
-                    dataGridView1.ClearSelection();
-                    dataGridView1.Rows[i].Selected = true;
-                    dataGridView1.FirstDisplayedScrollingRowIndex = i;
-                    return;
-                }
-            }
-
-            MessageBox.Show(hasErrors ? "Invalid regular expression." : "Entry not found.", "Find Entry",
+            MessageBox.Show(hasErrors ? "Invalid regular expression." : "Entry not found after searching all entries twice.", "Find Entry",
                 MessageBoxButtons.OK, MessageBoxIcon.Error,
                 MessageBoxDefaultButton.Button1);
         }

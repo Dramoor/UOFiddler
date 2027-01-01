@@ -359,7 +359,20 @@ namespace UoFiddler.Controls.UserControls
         private void LoadGumpXml()
         {
             _gumpEntries.Clear();
-            string path = Path.Combine(Options.AppDataPath, "Gumplist.xml");
+
+            // Try to load profile-specific Gumplist first
+            string path = null;
+            string profile = null;
+            if (!string.IsNullOrEmpty(Options.ProfileName))
+                profile = Options.ProfileName.Replace("Options_", "").Replace(".xml", "");
+
+            if (!string.IsNullOrEmpty(profile))
+                path = Path.Combine(Options.AppDataPath, $"Gumplist_{profile}.xml");
+
+            // Fall back to default if no profile-specific file
+            if (path == null || !File.Exists(path))
+                path = Path.Combine(Options.AppDataPath, "Gumplist.xml");
+
             if (!File.Exists(path))
             {
                 return;
@@ -1468,7 +1481,16 @@ namespace UoFiddler.Controls.UserControls
 
         private void SaveGumpXml()
         {
+            // Save to profile-specific file if a profile is loaded
             string path = Path.Combine(Options.AppDataPath, "Gumplist.xml");
+            string profile = null;
+            if (!string.IsNullOrEmpty(Options.ProfileName))
+            {
+                profile = Options.ProfileName.Replace("Options_", "").Replace(".xml", "");
+                if (!string.IsNullOrEmpty(profile))
+                    path = Path.Combine(Options.AppDataPath, $"Gumplist_{profile}.xml");
+            }
+
             try
             {
                 var doc = new XmlDocument();

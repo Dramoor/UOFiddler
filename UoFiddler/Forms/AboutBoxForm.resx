@@ -118,7 +118,14 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="richTextBox1.Text" xml:space="preserve">
-    <value>Version 5.5.0
+    <value>Version 5.5.2
+- Fixed bug with searching cliloc when a searched string is not found to stop from keeping in a loop. 
+- Added in ability to set the GumpList.xml to be able to setup for each profile by adding _profilename at the end. 
+
+Version 5.5.1
+- Version Update.
+
+Version 5.5.0
 - Adjusted some slots to be human slots in the anim6.mul files. Unsure if the is actually correct but they look a bit better in this setting.
 - Added in a free slots counter on the items tab.
 	
